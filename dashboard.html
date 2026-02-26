@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Dashboard | Digital Book Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/src/styles/index.css">
+</head>
+
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <nav class="glass sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 no-underline">
+                <div class="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <span class="font-black text-xl text-slate-900 tracking-tight">Digital Book Club</span>
+            </a>
+            <div class="flex items-center gap-6">
+                <a href="/" class="text-sm font-semibold text-slate-500 hover:text-indigo-600 no-underline">Home</a>
+                <button onclick="localStorage.removeItem('access_token'); window.location.href='/login.html';"
+                    class="btn btn-secondary px-4 py-1.5 text-xs">Log out</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <header class="mb-10 animate-fade-in">
+            <h1 class="text-4xl font-black text-slate-900 leading-tight">Member Dashboard</h1>
+            <p class="text-slate-500 mt-2 font-medium" id="user-email">Loading your profile...</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div
+                class="card p-6 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white border-none shadow-xl shadow-indigo-100">
+                <p class="text-4xl font-black mb-1" id="stat-total">0</p>
+                <p class="text-xs font-bold uppercase tracking-widest opacity-80">Total Borrowed</p>
+            </div>
+            <div class="card p-6 bg-white shadow-sm border-slate-200">
+                <p class="text-4xl font-black mb-1 text-slate-900" id="stat-active">0</p>
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Current Reading</p>
+            </div>
+            <div class="card p-6 bg-white shadow-sm border-slate-200">
+                <p class="text-4xl font-black mb-1 text-slate-900" id="stat-returned">0</p>
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Returned Books</p>
+            </div>
+        </div>
+
+        <div class="card bg-white shadow-sm overflow-hidden mb-10">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h2 class="text-xl font-black text-slate-900">My Recent Bookings</h2>
+                <span class="badge badge-primary">Active Sessions</span>
+            </div>
+            <div id="bookings-list" class="p-6 space-y-4">
+                <div class="animate-pulse flex gap-4">
+                    <div class="w-12 h-16 bg-slate-200 rounded"></div>
+                    <div class="flex-1 space-y-2 py-1">
+                        <div class="h-4 bg-slate-200 rounded"></div>
+                        <div class="h-4 bg-slate-200 rounded w-1/2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { bookings } from '/src/services/api.js';
+
+        // ─── Toast System ────────────────────────────────────────────────────────
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-xl font-bold shadow-2xl animate-fade-in z-50 ${type === 'success' ? 'bg-indigo-600 text-white' : 'bg-red-500 text-white'
+                }`;
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+
+        window.returnBook = async (bookingId) => {
+            try {
+                await bookings.returnBook(bookingId);
+                showToast('Book returned successfully!');
+                setTimeout(() => window.location.reload(), 1500);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        };
+
+        async function loadProfile() {
+            try {
+                // In a real app we'd fetch user info from an /auth/me endpoint.
+                // For this demo, let's just use the list to mock some profile context.
+                const myBookings = await bookings.myBookings();
+
+                // If we had a token, we might decode it to get the email or use a service
+                document.getElementById('user-email').innerText = 'Member Profile';
+
+                document.getElementById('stat-total').innerText = myBookings.length;
+                document.getElementById('stat-active').innerText = myBookings.filter(b => b.status === 'active').length;
+                document.getElementById('stat-returned').innerText = myBookings.filter(b => b.status === 'completed').length;
+
+                const list = document.getElementById('bookings-list');
+                if (myBookings.length === 0) {
+                    list.innerHTML = `<div class="text-center py-10"><p class="text-slate-500 font-medium">You haven't borrowed any books yet.</p><a href="/" class="btn btn-primary mt-4 inline-block">Go Library</a></div>`;
+                    return;
+                }
+
+                list.innerHTML = myBookings.map(b => `
+                    <div class="flex items-center gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+                        <div class="w-10 h-14 bg-indigo-100 rounded flex items-center justify-center text-indigo-400">📖</div>
+                        <div class="flex-grow">
+                            <h4 class="font-bold text-slate-900">Book ID #${b.book_id}</h4>
+                            <p class="text-xs text-slate-500">Borrowed on ${new Date(b.created_at || b.start_date).toLocaleDateString()}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="badge ${b.status === 'active' ? 'badge-success' : 'badge-primary'}">${b.status}</span>
+                            ${b.status === 'active' ? `
+                                <button onclick="returnBook(${b.id})" class="btn btn-secondary px-3 py-1 text-xs">Return</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                if (err.message.includes('401')) {
+                    localStorage.removeItem('access_token');
+                    window.location.href = '/login.html';
+                }
+            }
+        }
+
+        loadProfile();
+    </script>
+</body>
+
+</html>
